@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grade 12 Economics — Environmental Sustainability Study App</title>
+<style>
+:root {
+  --bg:#f4f7f5;
+  --card:#ffffff;
+  --ink:#163126;
+  --muted:#60746b;
+  --accent:#1e7a4d;
+  --accent2:#dff3e7;
+  --line:#d8e3dc;
+  --warn:#fff4d6;
+  --past:#eaf3ff;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:linear-gradient(135deg,#145c3b,#23875a);color:white;padding:28px 18px 22px}
+.wrap{max-width:1100px;margin:auto}
+h1{margin:0 0 8px;font-size:clamp(1.65rem,4vw,2.6rem)}
+.subtitle{margin:0;opacity:.93;max-width:850px}
+.notice{margin-top:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:10px 12px;border-radius:10px;font-weight:700}
+.controls{position:sticky;top:0;z-index:20;background:rgba(244,247,245,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 0}
+.control-grid{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:10px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:11px 12px;border:1px solid #b9cbc0;border-radius:10px;background:white;color:var(--ink)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{border:0;border-radius:9px;padding:9px 13px;cursor:pointer;font-weight:700}
+.primary{background:var(--accent);color:white}
+.secondary{background:#e5ece8;color:var(--ink)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:700}
+main{padding:0 18px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;margin:14px 0;box-shadow:0 3px 12px rgba(20,60,40,.05);overflow:hidden}
+.card-head{padding:16px 16px 12px}
+.badges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.badge{font-size:.78rem;font-weight:800;padding:4px 8px;border-radius:999px;background:var(--accent2);color:#135b39}
+.badge.prediction{background:var(--warn);color:#775500}
+.badge.past{background:var(--past);color:#24588a}
+.question{font-size:1.08rem;font-weight:800;margin:0}
+.card-actions{display:flex;gap:8px;padding:0 16px 15px;flex-wrap:wrap}
+.reveal{background:var(--accent);color:white}
+.known{background:#eef3ef;color:#345347}
+.answer{display:none;border-top:1px solid var(--line);background:#fbfdfb;padding:15px 18px}
+.answer.show{display:block}
+.answer h3{margin:0 0 8px;font-size:1rem}
+.answer ul{margin:0;padding-left:22px}
+.answer li{margin:5px 0}
+.empty{text-align:center;padding:45px 15px;color:var(--muted)}
+.progress{height:9px;background:#dce7df;border-radius:999px;overflow:hidden;flex:1;min-width:180px}
+.progress > div{height:100%;background:var(--accent);width:0}
+.footer-note{margin-top:24px;background:white;border:1px solid var(--line);border-radius:14px;padding:16px}
+@media(max-width:800px){
+ .control-grid{grid-template-columns:1fr 1fr}
+ .control-grid input{grid-column:1/-1}
+}
+@media(max-width:520px){
+ .control-grid{grid-template-columns:1fr}
+ .control-grid input{grid-column:auto}
+ header{padding-top:22px}
+}
+@media print{
+ .controls,.card-actions{display:none!important}
+ .answer{display:block!important}
+ .card{break-inside:avoid;box-shadow:none}
+ body{background:white}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Environmental Sustainability Study App</h1>
+    <p class="subtitle">Grade 12 Economics Paper 2: past-paper questions, revision questions and May/June 2026 predictions. Answers are given in clear point form.</p>
+    <div class="notice">November 2025 questions have been excluded.</div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="wrap" style="padding:0 18px">
+    <div class="control-grid">
+      <input id="search" placeholder="Search questions or answers…">
+      <select id="section"><option value="">All sections</option></select>
+      <select id="source"><option value="">All papers/sources</option></select>
+      <select id="marks"><option value="">All marks</option><option>1</option><option>2</option><option>4</option><option>8</option><option>10</option><option>26</option></select>
+    </div>
+    <div class="actions">
+      <button class="primary" id="revealAll">Reveal all answers</button>
+      <button class="secondary" id="hideAll">Hide all answers</button>
+      <button class="secondary" id="randomBtn">Random question</button>
+      <button class="secondary" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="stats">
+    <div class="stat"><span id="count">0</span> questions shown</div>
+    <div class="stat"><span id="knownCount">0</span> marked as known</div>
+    <div class="progress" aria-label="Study progress"><div id="progressBar"></div></div>
+  </div>
+  <div id="cards"></div>
+  <div class="footer-note">
+    <strong>Study method:</strong> Read the question, say the answer aloud, reveal the points, then mark it as known. For 8- and 10-mark questions, aim for at least four well-explained points.
+  </div>
+</main>
+
+<script>
+const DATA = [{"section": "Past Papers", "source": "May/June 2023", "marks": 2, "type": "Short question", "q": "What type of pollution occurs when harmful substances are introduced into the atmosphere?", "a": ["Air pollution."]}, {"section": "Past Papers", "source": "May/June 2023", "marks": 2, "type": "Short question", "q": "Which Command and Control standard focuses on the environmental impact of pollution?", "a": ["Quality standard."]}, {"section": "Past Papers", "source": "May/June 2023", "marks": 1, "type": "Concept", "q": "Define biodiversity.", "a": ["The variety of plant and animal species found in a particular area or ecosystem."]}, {"section": "Past Papers", "source": "May/June 2023", "marks": 1, "type": "Concept", "q": "What are environmental taxes?", "a": ["Taxes imposed on goods or activities that create environmental damage or external costs.", "They are also called green taxes."]}, {"section": "Past Papers", "source": "May/June 2023", "marks": 1, "type": "Concept", "q": "Give the term for the permanent destruction of trees and forests.", "a": ["Deforestation."]}, {"section": "Past Papers", "source": "May/June 2023", "marks": 4, "type": "Data response", "q": "How can tourism activities lead to environmental stress?", "a": ["More litter and waste may be produced.", "Natural habitats may be damaged by construction and overcrowding.", "Water and energy resources may be overused.", "Pollution and traffic congestion may increase."]}, {"section": "Past Papers", "source": "May/June 2023", "marks": 26, "type": "Essay main part", "q": "Discuss in detail any FIVE environmental problems and the international measures taken to address them.", "a": ["Pollution: Air, water and land pollution damage health, ecosystems and production.", "Climate change: Greenhouse gases raise global temperatures and increase extreme weather.", "Deforestation: Removal of forests destroys habitats, increases erosion and reduces carbon absorption.", "Loss of biodiversity: Plant and animal species decline because of habitat loss, pollution and overuse.", "Hazardous and chemical waste: Toxic waste contaminates soil and water and may remain dangerous for many years.", "CITES controls trade in endangered species.", "The Kyoto Protocol and UNFCCC aim to reduce greenhouse-gas emissions.", "The Basel Convention controls the movement and disposal of hazardous waste.", "The Stockholm and Rotterdam agreements address dangerous chemicals.", "The Earth Summit and Agenda 21 promoted sustainable development."]}, {"section": "Past Papers", "source": "May/June 2023", "marks": 10, "type": "Essay additional part", "q": "How can conservation and preservation help to ensure that the environment is sustained?", "a": ["Conservation allows resources to be used carefully without exhausting them.", "It protects resources for present and future generations.", "It supports game parks, botanical gardens and protected natural areas.", "It encourages responsible use, recycling and environmental education.", "Preservation keeps irreplaceable resources completely intact.", "It protects heritage sites, rare ecosystems and endangered species.", "Government may use laws, subsidies or protected-area status.", "Together they reduce resource depletion and biodiversity loss."]}, {"section": "Past Papers", "source": "November 2023", "marks": 2, "type": "Short question", "q": "Which international programme includes the eradication of poverty as one of its goals?", "a": ["Millennium Development Goals."]}, {"section": "Past Papers", "source": "November 2023", "marks": 2, "type": "Definition", "q": "Define environmental sustainability.", "a": ["The ability of the environment to survive its use for economic activity.", "It means meeting present needs without reducing the ability of future generations to meet their needs."]}, {"section": "Past Papers", "source": "November 2023", "marks": 1, "type": "Concept", "q": "What is a World Heritage Site?", "a": ["A place recognised by the United Nations for its cultural, historical, scientific or environmental importance."]}, {"section": "Past Papers", "source": "November 2023", "marks": 1, "type": "Concept", "q": "Define deforestation.", "a": ["The removal or permanent destruction of trees and forests without replacing them."]}, {"section": "Past Papers", "source": "November 2023", "marks": 1, "type": "Concept", "q": "What is a marketable permit?", "a": ["A tradable licence that allows a business to pollute up to a specified limit."]}, {"section": "Past Papers", "source": "November 2023", "marks": 2, "type": "Short question", "q": "How does air pollution affect the environment?", "a": ["It damages human, animal and plant health.", "It contributes to global warming, acid rain and climate change."]}, {"section": "Past Papers", "source": "November 2023", "marks": 1, "type": "International measures", "q": "Which international agreement addresses chemical waste?", "a": ["Stockholm Protocol/Convention."]}, {"section": "Past Papers", "source": "November 2023", "marks": 1, "type": "International measures", "q": "Name one international measure that addresses climate change.", "a": ["Kyoto Protocol.", "United Nations Framework Convention on Climate Change (UNFCCC)."]}, {"section": "Past Papers", "source": "November 2023", "marks": 2, "type": "Definition", "q": "Briefly describe global warming.", "a": ["A gradual rise in the Earth's average temperature caused mainly by the build-up of greenhouse gases."]}, {"section": "Past Papers", "source": "November 2023", "marks": 2, "type": "Short question", "q": "Explain the impact of hazardous waste on the environment.", "a": ["It poisons soil and water.", "It can kill organisms, cause infertility and damage whole ecosystems."]}, {"section": "Past Papers", "source": "November 2023", "marks": 4, "type": "Higher-order", "q": "Why have international measures intended to reduce climate change sometimes failed?", "a": ["Some countries do not meet their targets.", "Agreements may have weak enforcement.", "Developing countries may lack money and technology.", "Countries may place economic growth ahead of environmental goals."]}, {"section": "Past Papers", "source": "November 2023", "marks": 2, "type": "Short question", "q": "Why do markets fail to sustain the environment?", "a": ["Environmental costs are often not included in market prices.", "Common environmental resources are overused because ownership and responsibility are unclear."]}, {"section": "Past Papers", "source": "November 2023", "marks": 1, "type": "Government measure", "q": "Which measure encourages people to privately care for environmental resources?", "a": ["Granting property rights."]}, {"section": "Past Papers", "source": "November 2023", "marks": 2, "type": "Definition", "q": "Briefly describe conservation.", "a": ["The careful management and use of natural resources so that they remain available for present and future generations."]}, {"section": "Past Papers", "source": "November 2023", "marks": 2, "type": "Short question", "q": "Explain the role of education in protecting the environment.", "a": ["It creates awareness of environmental damage.", "It changes behaviour by encouraging recycling, conservation and responsible production."]}, {"section": "Past Papers", "source": "November 2023", "marks": 4, "type": "Government measure", "q": "How can environmental subsidies ensure environmental sustainability?", "a": ["They lower the cost of cleaner technology.", "They encourage renewable energy and recycling.", "They help firms replace harmful production methods.", "They reduce pollution and environmental damage."]}, {"section": "Past Papers", "source": "November 2023", "marks": 8, "type": "Eight-mark question", "q": "Evaluate the impact of climate change on the economy.", "a": ["Agricultural output may fall because of droughts, floods and changing rainfall.", "Food prices may rise because supply decreases.", "Infrastructure may be damaged by extreme weather.", "Tourism may decline when natural attractions are damaged.", "Health costs may increase because of heat and disease.", "Water shortages may restrict production.", "New green industries and renewable-energy investment may create jobs.", "Overall, the negative effects are usually greater if adaptation is weak."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 2, "type": "Concept", "q": "What is conservation?", "a": ["Managing natural resources so that they remain available for present and future generations."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 2, "type": "International measures", "q": "Which international agreement aims to reduce chemical waste?", "a": ["Stockholm Protocol/Convention."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 1, "type": "Concept", "q": "Define erosion.", "a": ["The removal of soil and rock from the Earth's surface by wind, water or poor land-use practices."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 1, "type": "Concept", "q": "Give the term for granting tradable pollution licences to businesses.", "a": ["Marketable permits."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 2, "type": "Short question", "q": "Why are businesses sometimes unwilling to adopt environmentally friendly production methods?", "a": ["Cleaner technology may be expensive.", "Firms may fear lower profits or reduced competitiveness in the short run."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 4, "type": "Application", "q": "How can an increase in tourism activities negatively affect the environment?", "a": ["Tourists may generate more litter and pollution.", "Construction may destroy habitats.", "Water and energy use may rise.", "Overcrowding may damage natural attractions."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 1, "type": "Short question", "q": "What type of pollution is caused by factory smoke and gases?", "a": ["Air pollution."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 1, "type": "Short question", "q": "Give one example of a renewable energy source.", "a": ["Solar power.", "Wind power.", "Hydroelectric power.", "Biomass.", "Wave or tidal energy."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 2, "type": "Definition", "q": "Briefly describe environmental sustainability.", "a": ["The ability of the environment to survive its use for economic activity without being permanently damaged."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 2, "type": "Short question", "q": "Explain the effect of deforestation on the environment.", "a": ["It destroys habitats and reduces biodiversity.", "It increases soil erosion and reduces the absorption of carbon dioxide."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 4, "type": "Application", "q": "How can pollution contribute to climate change?", "a": ["Burning fossil fuels releases greenhouse gases.", "These gases trap heat in the atmosphere.", "Average global temperatures rise.", "Weather and rainfall patterns change."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 1, "type": "Concept", "q": "Which term refers to waste material introduced into the environment?", "a": ["Pollution."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 1, "type": "International measures", "q": "Which international agreement controls trade in endangered species?", "a": ["CITES: Convention on International Trade in Endangered Species."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 2, "type": "Definition", "q": "Briefly describe preservation.", "a": ["Keeping irreplaceable or non-renewable environmental resources intact and protected from use."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 2, "type": "Application", "q": "How does unsustainable use of natural resources contribute to biodiversity loss?", "a": ["Resources are used faster than they can recover.", "Habitats and species are destroyed, causing extinction."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 4, "type": "Application", "q": "Why is hazardous waste harmful to the environment?", "a": ["It remains poisonous for a long time.", "It contaminates soil and water.", "It harms human, plant and animal life.", "It can damage entire ecosystems."]}, {"section": "Past Papers", "source": "May/June 2024", "marks": 8, "type": "Eight-mark question", "q": "How can environmental taxes ensure sustainable use of the environment?", "a": ["They increase the cost of goods that create pollution.", "Producers are encouraged to reduce emissions and waste.", "Consumers buy fewer environmentally harmful goods.", "The tax may be set close to the marginal external cost.", "Revenue can finance clean-up and conservation projects.", "Businesses may invest in cleaner technology.", "Examples include taxes on plastic bags, tyres and carbon emissions.", "Their success depends on a sufficiently high tax rate and effective enforcement."]}, {"section": "Past Papers", "source": "November 2024", "marks": 2, "type": "Concept", "q": "What is deforestation?", "a": ["The removal of trees from land without replacing them."]}, {"section": "Past Papers", "source": "November 2024", "marks": 1, "type": "Concept", "q": "What is pollution?", "a": ["The introduction of waste or harmful substances into the environment beyond its ability to absorb them."]}, {"section": "Past Papers", "source": "November 2024", "marks": 1, "type": "Concept", "q": "What are renewable resources?", "a": ["Resources that can be replaced, regenerated or replenished after use."]}, {"section": "Past Papers", "source": "November 2024", "marks": 1, "type": "Examples", "q": "Name one environmental World Heritage Site in South Africa.", "a": ["iSimangaliso Wetland Park.", "Cape Floral Region Protected Areas.", "Vredefort Dome.", "Barberton Makhonjwa Mountains."]}, {"section": "Past Papers", "source": "November 2024", "marks": 26, "type": "Essay main part", "q": "Discuss in detail how government can ensure sustainable development or environmental sustainability.", "a": ["Grant property rights so owners have an incentive to protect resources.", "Charge users for waste collection, sewage and environmental use.", "Levy green taxes on goods and production that create external costs.", "Provide environmental subsidies for renewable energy, recycling and cleaner technology.", "Issue marketable permits that limit and price pollution.", "Use Command and Control through laws, standards, inspections and fines.", "Use quantity standards to limit the amount of pollution.", "Use quality standards to control environmental impact.", "Use social-impact standards to protect communities.", "Enter voluntary agreements with businesses to reduce pollution.", "Use education and awareness programmes to change behaviour.", "Promote conservation and preservation."]}, {"section": "Past Papers", "source": "November 2024", "marks": 10, "type": "Essay additional part", "q": "Analyse the international measures taken to reduce environmental problems.", "a": ["CITES uses permits and quotas to control trade in endangered species.", "The Basel Convention controls cross-border movement of hazardous waste.", "The Stockholm agreement restricts dangerous manufactured chemicals.", "The Rotterdam Convention helps countries control imports of dangerous chemicals.", "The UNFCCC promotes international action against greenhouse-gas emissions.", "The Kyoto Protocol set emission-reduction targets for developed countries.", "The Montreal Protocol addresses substances that damage the ozone layer.", "The Earth Summit and Agenda 21 promoted global sustainable development.", "The Johannesburg Summit connected environmental protection with development and poverty reduction.", "Effectiveness is limited when countries fail to enforce or meet commitments."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 2, "type": "Concept", "q": "What is an environmental subsidy?", "a": ["Financial support provided by government to encourage environmentally friendly production, green energy or cleaner technology."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 1, "type": "Concept", "q": "What are non-renewable resources?", "a": ["Resources that cannot be replaced after they have been extracted or used."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 2, "type": "Government measure", "q": "How can government use education to ensure environmental sustainability?", "a": ["Create awareness of environmental consequences.", "Encourage recycling, conservation and responsible use of resources."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 1, "type": "Concept", "q": "What are renewable resources?", "a": ["Resources that can be replaced or replenished after use."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 1, "type": "International measures", "q": "Name one international agreement intended to reduce climate change.", "a": ["Kyoto Protocol.", "United Nations Framework Convention on Climate Change (UNFCCC)."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 2, "type": "Definition", "q": "Briefly describe global warming.", "a": ["A gradual increase in the average temperature of the Earth caused mainly by greenhouse gases."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 2, "type": "Government measure", "q": "Why does government impose green taxes on certain goods and services?", "a": ["To make polluters pay for environmental external costs.", "To reduce the production and consumption of environmentally harmful goods."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 4, "type": "Application", "q": "Explain the environmental benefits of reducing the use of fossil fuels.", "a": ["Greenhouse-gas emissions decrease.", "Air quality improves.", "Climate change is slowed.", "Dependence on non-renewable resources is reduced."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 2, "type": "Examples", "q": "Name any TWO types of pollution.", "a": ["Air pollution.", "Water pollution.", "Land pollution.", "Noise pollution."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 8, "type": "Eight-mark question", "q": "Briefly discuss conservation and preservation in relation to the state of the environment.", "a": ["Conservation manages resources carefully rather than banning all use.", "It keeps resources available for current and future generations.", "It applies to game parks, botanical gardens and historical places.", "Education and charges may support conservation.", "Preservation keeps irreplaceable resources completely intact.", "It protects ecosystems, heritage sites and endangered species.", "Government may use laws, subsidies or protected-area status.", "Both reduce environmental degradation and resource depletion."]}, {"section": "Past Papers", "source": "May/June 2025", "marks": 8, "type": "Eight-mark question", "q": "How can government use Command and Control measures to ensure environmental sustainability?", "a": ["Set maximum levels of emissions and resource use.", "Use quantity standards to limit the amount of pollution.", "Use quality standards to control environmental impact.", "Use social-impact standards to protect people and communities.", "Require environmental licences before harmful activities begin.", "Inspect and monitor business activities.", "Issue fines or penalties for non-compliance.", "Enforce recycling, waste-management, air and water-pollution rules."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 2, "type": "Definition", "q": "Define sustainable development.", "a": ["Meeting the needs of the present generation without compromising the ability of future generations to meet their needs."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 2, "type": "Definition", "q": "Differentiate between renewable and non-renewable resources.", "a": ["Renewable resources can be replaced or replenished.", "Non-renewable resources cannot be replaced once extracted or used."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 2, "type": "Examples", "q": "Name any TWO renewable energy sources.", "a": ["Solar power.", "Wind power.", "Hydroelectric power.", "Biomass.", "Wave or tidal energy."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Application", "q": "Why is industrial pollution regarded as particularly serious?", "a": ["Large-scale production creates continuous pollution.", "It harms human health and lowers life expectancy.", "It damages plant and animal species.", "It affects air, water and land at the same time."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Application", "q": "How can pollution affect the South African fishing industry?", "a": ["Chemical and sewage pollution kills fish and marine organisms.", "Oil spills damage beaches and breeding areas.", "Fish may become unsafe for human consumption.", "Lower catches reduce income and employment."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Application", "q": "How can recycling reduce environmental damage?", "a": ["It reduces the amount of waste sent to landfill.", "It lowers demand for raw materials.", "It saves energy used in production.", "It reduces pollution from waste and extraction."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Market failure", "q": "Explain how the environment being a common resource causes market failure.", "a": ["Many people cannot be excluded from using it.", "There is rivalry because resources are scarce.", "The price is often zero, so users overconsume it.", "No single owner has a strong incentive to protect it."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Market failure", "q": "How do negative externalities cause excessive pollution?", "a": ["Polluters carry only their private costs.", "Third parties carry external environmental costs.", "Market prices are therefore too low.", "Output and pollution are higher than the socially efficient level."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Market failure", "q": "How does lack of knowledge contribute to environmental degradation?", "a": ["People may not understand the long-term consequences of their actions.", "Damage may build up slowly over time.", "Consumers may use harmful products without realising it.", "Businesses may not know the full social cost of their production."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Government measure", "q": "How can property rights protect the environment?", "a": ["Owners have an incentive to care for resources.", "Polluters can be held responsible for damage.", "Victims may claim compensation.", "Resources are less likely to be overused."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Government measure", "q": "How can marketable permits reduce emissions?", "a": ["Government sets a total pollution limit.", "Businesses receive or buy permits.", "Firms that reduce pollution can sell unused permits.", "Pollution becomes a cost and firms have an incentive to use cleaner technology."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "Government measure", "q": "How can voluntary agreements help reduce pollution?", "a": ["Government and businesses agree on pollution-reduction targets.", "Firms can plan changes gradually.", "Agreements may encourage cooperation and innovation.", "They work best when targets are monitored and enforceable."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "International measures", "q": "How does CITES protect biodiversity?", "a": ["It controls international trade in endangered plants and animals.", "It uses permits and quotas.", "It reduces illegal wildlife trade.", "It helps prevent species extinction."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "International measures", "q": "How does the Basel Convention manage hazardous waste?", "a": ["It controls cross-border movement of hazardous waste.", "It requires safer handling and disposal.", "It limits dumping in countries with weak controls.", "It promotes cooperation between participating countries."]}, {"section": "Revision Bank", "source": "Environmental notes", "marks": 4, "type": "International measures", "q": "What was the importance of the Earth Summit and Agenda 21?", "a": ["They promoted international cooperation for sustainable development.", "Agenda 21 provided an action plan.", "They addressed poverty, consumption, health and resource management.", "They made countries more aware of the dangers of unsustainable development."]}, {"section": "2026 Predictions", "source": "Predicted short question", "marks": 2, "type": "Prediction", "q": "Briefly describe the polluter-pays principle.", "a": ["The person or business causing pollution should carry the cost of preventing or repairing the environmental damage."]}, {"section": "2026 Predictions", "source": "Predicted short question", "marks": 2, "type": "Prediction", "q": "Why may natural disasters reduce the supply of renewable resources?", "a": ["They can destroy forests, crops, water systems and other resources faster than they can be regenerated."]}, {"section": "2026 Predictions", "source": "Predicted short question", "marks": 4, "type": "Prediction", "q": "How can climate change affect agricultural production?", "a": ["Droughts reduce water supply.", "Floods destroy crops and soil.", "Changing rainfall makes planting less predictable.", "Lower output can cause food shortages and higher prices."]}, {"section": "2026 Predictions", "source": "Predicted short question", "marks": 4, "type": "Prediction", "q": "How can the loss of indigenous knowledge harm the environment?", "a": ["Traditional conservation methods may disappear.", "Knowledge of local plants, animals and ecosystems may be lost.", "Communities may use less sustainable production methods.", "Future generations lose valuable environmental knowledge."]}, {"section": "2026 Predictions", "source": "Predicted short question", "marks": 4, "type": "Prediction", "q": "How can renewable energy promote environmental sustainability?", "a": ["It reduces greenhouse-gas emissions.", "It reduces dependence on fossil fuels.", "It lowers air pollution.", "It uses resources that can be replenished."]}, {"section": "2026 Predictions", "source": "Predicted 8-mark question", "marks": 8, "type": "Prediction", "q": "Analyse why markets fail to ensure environmental sustainability.", "a": ["The environment is a common resource and is easily overused.", "Many environmental resources are non-excludable.", "Negative external costs are excluded from market prices.", "Polluters do not carry the full social cost.", "Consumers and producers may lack information.", "Damage may only become visible after many years.", "Businesses and consumers may be careless about future generations.", "The market therefore produces and consumes more harmful goods than is socially efficient."]}, {"section": "2026 Predictions", "source": "Predicted 8-mark question", "marks": 8, "type": "Prediction", "q": "Analyse how environmental taxes and subsidies can promote environmental sustainability.", "a": ["Green taxes raise the cost of polluting goods.", "They reduce harmful production and consumption.", "They make polluters carry more of the external cost.", "Tax revenue can fund environmental projects.", "Subsidies reduce the cost of cleaner technology.", "They encourage renewable energy and recycling.", "They help businesses change production methods.", "Both measures shift behaviour towards more sustainable choices."]}, {"section": "2026 Predictions", "source": "Predicted 8-mark question", "marks": 8, "type": "Prediction", "q": "Analyse the measures that may be used to prevent biodiversity loss.", "a": ["Create protected areas and nature reserves.", "Use preservation to protect irreplaceable habitats.", "Use conservation for controlled resource use.", "Apply CITES permits and quotas.", "Prevent illegal trade in endangered species.", "Control pollution and hazardous waste.", "Reduce deforestation and land degradation.", "Educate communities and support indigenous knowledge."]}, {"section": "2026 Predictions", "source": "Predicted 8-mark question", "marks": 8, "type": "Prediction", "q": "Discuss how education and voluntary agreements can promote environmental sustainability.", "a": ["Education creates awareness of environmental consequences.", "It encourages recycling and responsible consumption.", "It changes attitudes towards conservation.", "It helps communities manage local resources.", "Voluntary agreements set pollution-reduction targets.", "Businesses can negotiate practical implementation plans.", "They encourage cooperation and innovation.", "Monitoring is needed to prevent firms from ignoring commitments."]}, {"section": "2026 Predictions", "source": "Predicted essay main part", "marks": 26, "type": "Prediction", "q": "Discuss in detail the measures that government can use to ensure environmental sustainability.", "a": ["Grant property rights to encourage owners to protect environmental resources.", "Charge for environmental use, waste collection and sewage disposal.", "Levy green taxes on goods and production that create external costs.", "Set the tax close to the marginal external cost where possible.", "Provide environmental subsidies for cleaner technology and renewable energy.", "Encourage recycling through financial support.", "Issue marketable permits and set a total pollution limit.", "Allow firms to trade unused permits.", "Use Command and Control laws and regulations.", "Apply quantity, quality and social-impact standards.", "Monitor businesses and impose fines for non-compliance.", "Use voluntary agreements with businesses.", "Provide environmental education and awareness programmes.", "Promote conservation and preservation."]}, {"section": "2026 Predictions", "source": "Predicted essay additional part", "marks": 10, "type": "Prediction", "q": "Evaluate the effectiveness of international measures in reducing environmental problems.", "a": ["They create common international targets.", "They improve monitoring and awareness.", "CITES helps control illegal trade in endangered species.", "The Basel Convention improves control of hazardous waste.", "Climate agreements promote emission reduction and cleaner technology.", "They encourage financial and technological support for developing countries.", "However, enforcement is often weak.", "Some countries fail to meet targets.", "Developing countries may lack funding and technology.", "They are most effective when commitments are binding, monitored and supported financially."]}, {"section": "2026 Predictions", "source": "Potential 10-mark question", "marks": 10, "type": "Prediction", "q": "Evaluate the effectiveness of environmental taxes in reducing pollution.", "a": ["They make environmentally harmful goods more expensive.", "They discourage harmful production and consumption.", "They make polluters carry more of the social cost.", "They encourage cleaner technology.", "Revenue can finance environmental programmes.", "However, firms may pass the tax on to consumers.", "Low tax rates may not change behaviour.", "Poor enforcement may weaken their effect.", "They may raise production costs and prices.", "They are most effective when combined with monitoring, education and alternatives."]}, {"section": "2026 Predictions", "source": "Potential 10-mark question", "marks": 10, "type": "Prediction", "q": "How can government balance economic growth with environmental sustainability?", "a": ["Promote renewable-energy investment.", "Support cleaner production technology.", "Apply the polluter-pays principle.", "Set realistic environmental standards.", "Use green taxes and targeted subsidies.", "Protect critical ecosystems and biodiversity.", "Require environmental-impact assessments.", "Invest in public transport and waste management.", "Educate producers and consumers.", "Measure growth together with environmental and social costs."]}, {"section": "2026 Predictions", "source": "Potential 10-mark question", "marks": 10, "type": "Prediction", "q": "Assess the role of education in protecting the environment.", "a": ["It creates awareness of environmental problems.", "It encourages recycling and reduced waste.", "It changes consumer behaviour.", "It improves community management of resources.", "It promotes organic and sustainable production.", "It builds support for conservation and preservation.", "It strengthens understanding of climate change.", "It helps preserve indigenous environmental knowledge.", "Its impact may be slow if no incentives or laws support it.", "It is most effective when combined with practical programmes and enforcement."]}];
+const state = {
+  known: new Set(JSON.parse(localStorage.getItem('envKnown') || '[]'))
+};
+
+const search = document.getElementById('search');
+const sectionSel = document.getElementById('section');
+const sourceSel = document.getElementById('source');
+const marksSel = document.getElementById('marks');
+const cards = document.getElementById('cards');
+
+function fillSelect(el, values) {
+  values.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = v;
+    el.appendChild(o);
+  });
+}
+fillSelect(sectionSel, [...new Set(DATA.map(x=>x.section))].sort());
+fillSelect(sourceSel, [...new Set(DATA.map(x=>x.source))].sort());
+
+function matches(q) {
+  const term = search.value.trim().toLowerCase();
+  const hay = (q.q + ' ' + q.a.join(' ') + ' ' + q.source + ' ' + q.type).toLowerCase();
+  return (!term || hay.includes(term))
+    && (!sectionSel.value || q.section === sectionSel.value)
+    && (!sourceSel.value || q.source === sourceSel.value)
+    && (!marksSel.value || String(q.marks) === marksSel.value);
+}
+
+function render() {
+  const filtered = DATA.map((q,i)=>({...q,idx:i})).filter(matches);
+  document.getElementById('count').textContent = filtered.length;
+  cards.innerHTML = '';
+  if (!filtered.length) {
+    cards.innerHTML = '<div class="empty">No questions match your filters.</div>';
+    updateProgress();
+    return;
+  }
+  filtered.forEach(q => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.dataset.idx = q.idx;
+    const pred = q.section === '2026 Predictions';
+    const past = q.section === 'Past Papers';
+    card.innerHTML = `
+      <div class="card-head">
+        <div class="badges">
+          <span class="badge ${pred?'prediction':past?'past':''}">${q.section}</span>
+          <span class="badge">${q.source}</span>
+          <span class="badge">${q.type}</span>
+          <span class="badge">${q.marks} mark${q.marks===1?'':'s'}</span>
+        </div>
+        <p class="question">${q.q}</p>
+      </div>
+      <div class="card-actions">
+        <button class="reveal">Reveal answer</button>
+        <button class="known">${state.known.has(q.idx) ? '✓ Known' : 'Mark as known'}</button>
+      </div>
+      <div class="answer">
+        <h3>Answer</h3>
+        <ul>${q.a.map(p=>`<li>${p}</li>`).join('')}</ul>
+      </div>`;
+    const reveal = card.querySelector('.reveal');
+    const ans = card.querySelector('.answer');
+    reveal.addEventListener('click', () => {
+      ans.classList.toggle('show');
+      reveal.textContent = ans.classList.contains('show') ? 'Hide answer' : 'Reveal answer';
+    });
+    const knownBtn = card.querySelector('.known');
+    knownBtn.addEventListener('click', () => {
+      if (state.known.has(q.idx)) state.known.delete(q.idx);
+      else state.known.add(q.idx);
+      localStorage.setItem('envKnown', JSON.stringify([...state.known]));
+      knownBtn.textContent = state.known.has(q.idx) ? '✓ Known' : 'Mark as known';
+      updateProgress();
+    });
+    cards.appendChild(card);
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  document.getElementById('knownCount').textContent = state.known.size;
+  const pct = DATA.length ? Math.round(state.known.size / DATA.length * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+[search, sectionSel, sourceSel, marksSel].forEach(el => el.addEventListener('input', render));
+
+document.getElementById('revealAll').addEventListener('click', () => {
+  document.querySelectorAll('.answer').forEach(x=>x.classList.add('show'));
+  document.querySelectorAll('.reveal').forEach(x=>x.textContent='Hide answer');
+});
+document.getElementById('hideAll').addEventListener('click', () => {
+  document.querySelectorAll('.answer').forEach(x=>x.classList.remove('show'));
+  document.querySelectorAll('.reveal').forEach(x=>x.textContent='Reveal answer');
+});
+document.getElementById('randomBtn').addEventListener('click', () => {
+  const visible = [...document.querySelectorAll('.card')];
+  if (!visible.length) return;
+  const card = visible[Math.floor(Math.random()*visible.length)];
+  card.scrollIntoView({behavior:'smooth',block:'center'});
+  card.animate([{transform:'scale(1)'},{transform:'scale(1.018)'},{transform:'scale(1)'}],{duration:650});
+});
+
+render();
+</script>
+</body>
+</html>
